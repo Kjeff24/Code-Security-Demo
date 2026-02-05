@@ -1,0 +1,25 @@
+# AWS Credentials (NEVER DO THIS IN PRODUCTION!)
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+AWS_DEFAULT_REGION=us-east-1
+
+# Database Credentials
+DB_HOST=vulnerable-db.123456789.us-east-1.rds.amazonaws.com
+DB_USER=admin
+DB_PASSWORD=Password123!
+DB_NAME=vulnerable_db
+
+# API Keys
+API_KEY=sk-1234567890abcdef
+SECRET_TOKEN=ghp_1234567890abcdefghijklmnopqrstuvwxyz
+
+# Application Secrets
+FLASK_SECRET_KEY=super-secret-key-12345
+JWT_SECRET=jwt-secret-token-67890
+
+# Third-party Services
+STRIPE_SECRET_KEY=sk_live_1234567890abcdef
+SENDGRID_API_KEY=SG.1234567890abcdef
+
+# SSH Keys
+SSH_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA...\n-----END RSA PRIVATE KEY-----"

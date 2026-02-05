@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Vulnerable CloudFormation Template for Security Training'
+
+Resources:
+  # Public S3 Bucket
+  PublicBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: vulnerable-public-bucket-training
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      WebsiteConfiguration:
+        IndexDocument: index.html
+
+  PublicBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PublicBucket
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: 's3:GetObject'
+            Resource: !Sub '${PublicBucket.Arn}/*'
+
+  # Overly Permissive IAM Role
+  AdminRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: VulnerableAdminRole
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+
+  # Insecure Security Group - All ports open
+  InsecureSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Vulnerable security group with all ports open
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 10.0.0.0/8
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 10.0.0.0/8
+
+  # Publicly Accessible RDS Database
+  PublicDatabase:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: vulnerable-db
+      Engine: mysql
+      MasterUsername: admin
+      MasterUserPassword: Password123!
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: 20
+      PubliclyAccessible: true
+      StorageEncrypted: false
+      VPCSecurityGroups:
+        - !Ref InsecureSecurityGroup
+
+  # EC2 Instance with Hardcoded Credentials in UserData
+  VulnerableEC2:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: ami-0c55b159cbfafe1f0
+      InstanceType: t2.micro
+      IamInstanceProfile: !Ref InstanceProfile
+      SecurityGroupIds:
+        - !Ref InsecureSecurityGroup
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          export AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+          export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+          export DB_PASSWORD=admin123
+          echo "API_KEY=sk-1234567890abcdef" > /etc/config
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref AdminRole
+
+  # Unencrypted EBS Volume
+  UnencryptedVolume:
+    Type: AWS::EC2::Volume
+    Properties:
+      Size: 10
+      AvailabilityZone: us-east-1a
+      Encrypted: false
+
+  # IAM User with Excessive Permissions
+  PowerUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: vulnerable-power-user
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/PowerUserAccess
+        - arn:aws:iam::aws:policy/IAMFullAccess
+
+  # Access Key for IAM User (exposed)
+  UserAccessKey:
+    Type: AWS::IAM::AccessKey
+    Properties:
+      UserName: !Ref PowerUser
+
+Outputs:
+  AccessKeyId:
+    Description: Access Key ID (EXPOSED)
+    Value: !Ref UserAccessKey
+  SecretAccessKey:
+    Description: Secret Access Key (EXPOSED)
+    Value: !GetAtt UserAccessKey.SecretAccessKey
+  DatabaseEndpoint:
+    Description: Public Database Endpoint
+    Value: !GetAtt PublicDatabase.Endpoint.Address
+  BucketURL:
+    Description: Public Bucket URL
+    Value: !GetAtt PublicBucket.WebsiteURL
